@@ -15,6 +15,7 @@
 //   // Basic (no tokenizer)
 //   auto sampler = geniex::Sampler(params);
 //   auto token   = sampler.sample(logits);
+//   sampler.accept(token);
 //
 //   // With DRY + EOS (tokenizer used at init only)
 //   auto sampler = geniex::Sampler(params, *tokenizer);
@@ -110,6 +111,7 @@ public:
      *
      * Applies the full sampler chain (penalties, DRY, temperature, top-k/p,
      * grammar if set) and returns the selected token ID.
+     * Does not accept the token; call accept() to update token history and grammar state.
      *
      * @param logits Raw logits from the model (size = vocab_size).
      * @param grammar_first Apply grammar mask before other samplers (default false).
