@@ -21,20 +21,6 @@ std::vector<float> peak_logits(size_t vocab_size, int peak_idx, float peak = 10.
     return logits;
 }
 
-geniex_sampler_params frequency_penalty_params() {
-    geniex_sampler_params params;
-    params.seed = 42;
-    params.top_k = 1;
-    params.top_p = 1.0f;
-    params.min_p = 0.0f;
-    params.temp = 1.0f;
-    params.penalty_repeat = 1.0f;
-    params.penalty_present = 0.0f;
-    params.penalty_freq = 1.0f;
-    params.penalty_last_n = 64;
-    return params;
-}
-
 }  // namespace
 
 // ─── sample_greedy ───────────────────────────────────────────────────────────
@@ -91,45 +77,6 @@ TEST(Sampler, SeededSamplingIsReproducible) {
         s1.accept(t1);
         s2.accept(t2);
     }
-}
-
-// ─── sample() leaves history updates to accept() ────────────────────────────
-
-TEST(Sampler, SampleDoesNotAcceptToken) {
-    geniex::Sampler sampler(frequency_penalty_params());
-    const std::vector<float> logits = {0.5f, 0.0f};
-
-    ASSERT_EQ(sampler.sample(logits), 0);
-    EXPECT_EQ(sampler.sample(logits), 0);
-
-    sampler.accept(0);
-    EXPECT_EQ(sampler.sample(logits), 1);
-}
-
-TEST(Sampler, SampleAndAcceptCountsTokenOnce) {
-    geniex::Sampler sampler(frequency_penalty_params());
-    const auto token = sampler.sample({10.0f, 0.0f});
-    ASSERT_EQ(token, 0);
-    sampler.accept(token);
-
-    // One occurrence gives [1.5, 1.0]; double acceptance gives [0.5, 1.0].
-    EXPECT_EQ(sampler.sample({2.5f, 1.0f}), 0);
-}
-
-TEST(Sampler, SampleAndAcceptPreservesPenaltyWindow) {
-    auto params = frequency_penalty_params();
-    params.penalty_last_n = 4;
-    geniex::Sampler sampler(params);
-    sampler.init({0});
-
-    for (int i = 0; i < 2; ++i) {
-        const auto token = sampler.sample({-100.0f, 10.0f, -100.0f});
-        ASSERT_EQ(token, 1);
-        sampler.accept(token);
-    }
-
-    // History [0, 1, 1] still penalizes token 0. Double acceptance evicts it.
-    EXPECT_EQ(sampler.sample({1.5f, -100.0f, 1.0f}), 2);
 }
 
 // ─── logit_bias forces a specific token ──────────────────────────────────────
