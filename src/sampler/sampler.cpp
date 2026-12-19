@@ -140,11 +140,8 @@ geniex_token Sampler::sample(const std::vector<float>& logits, bool grammar_firs
     if (!impl_->sctx) {
         throw std::runtime_error("geniex::Sampler: context not initialised");
     }
-    return geniex_sampler_context_sample(
-        impl_->sctx,
-        logits.data(),
-        static_cast<int32_t>(logits.size()),
-        grammar_first);
+    return geniex_sampler_context_sample_no_accept(impl_->sctx, logits.data(), static_cast<int32_t>(logits.size()),
+                                                   grammar_first);
 }
 
 geniex_token Sampler::sample_greedy(const std::vector<float>& logits) {
